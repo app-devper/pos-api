@@ -1,13 +1,13 @@
 package request
 
 type ProductStock struct {
-	ProductId   string    `json:"productId" binding:"required"`
-	UnitId      string    `json:"unitId" binding:"required"`
-	Quantity    int       `json:"quantity" binding:"required"`
-	ReceiveCode string    `json:"receiveCode"`
-	LotNumber   string    `json:"lotNumber"`
-	CostPrice   float64   `json:"costPrice"`
-	Price       float64   `json:"price"`
+	ProductId   string       `json:"productId" binding:"required"`
+	UnitId      string       `json:"unitId" binding:"required"`
+	Quantity    int          `json:"quantity" binding:"required"`
+	ReceiveCode string       `json:"receiveCode"`
+	LotNumber   string       `json:"lotNumber"`
+	CostPrice   float64      `json:"costPrice"`
+	Price       float64      `json:"price"`
 	ExpireDate  FlexibleTime `json:"expireDate" binding:"required"`
 	ImportDate  FlexibleTime `json:"importDate" binding:"required"`
 	UpdatedBy   string
@@ -15,11 +15,11 @@ type ProductStock struct {
 }
 
 type UpdateProductStock struct {
-	ProductId  string    `json:"productId" binding:"required"`
-	UnitId     string    `json:"unitId" binding:"required"`
-	LotNumber  string    `json:"lotNumber"`
-	CostPrice  float64   `json:"costPrice"`
-	Price      float64   `json:"price"`
+	ProductId  string       `json:"productId" binding:"required"`
+	UnitId     string       `json:"unitId" binding:"required"`
+	LotNumber  string       `json:"lotNumber"`
+	CostPrice  float64      `json:"costPrice"`
+	Price      float64      `json:"price"`
 	ExpireDate FlexibleTime `json:"expireDate" binding:"required"`
 	ImportDate FlexibleTime `json:"importDate" binding:"required"`
 	UpdatedBy  string

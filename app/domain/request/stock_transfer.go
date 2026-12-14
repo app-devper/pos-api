@@ -7,11 +7,11 @@ type StockTransferItem struct {
 }
 
 type StockTransfer struct {
-	ToBranchId string              `json:"toBranchId" binding:"required"`
-	Items      []StockTransferItem `json:"items" binding:"required"`
-	Note       string              `json:"note"`
-	Code       string
-	CreatedBy  string
+	ToBranchId   string              `json:"toBranchId" binding:"required"`
+	Items        []StockTransferItem `json:"items" binding:"required"`
+	Note         string              `json:"note"`
+	Code         string
+	CreatedBy    string
 	FromBranchId string
 }
 
