@@ -66,7 +66,7 @@ func (t Terms) Discount(total float64, productIds []string) (float64, error) {
 	if t.MinPurchase > 0 && total < t.MinPurchase {
 		return 0, ErrBelowMinimum
 	}
-	if len(t.ProductIds) > 0 && len(productIds) > 0 && !holdsAny(productIds, t.ProductIds) {
+	if len(t.ProductIds) > 0 && !holdsAny(productIds, t.ProductIds) {
 		return 0, ErrNoMatchingProduct
 	}
 	discount := t.Value

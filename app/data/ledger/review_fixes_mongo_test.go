@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"pos/app/data/entities"
+	"pos/app/domain/constant"
 	"pos/app/domain/request"
 
 	"go.mongodb.org/mongo-driver/bson"
@@ -36,6 +37,13 @@ func TestCancelOrderKeepsTheRecordOfALineCancelledBefore(t *testing.T) {
 	}
 	if line.CancelReason != "scanned wrong item" || line.UpdatedBy != "manager" {
 		t.Fatalf("earlier cancel overwritten: reason %q by %q", line.CancelReason, line.UpdatedBy)
+	}
+	var standing entities.OrderItem
+	if err := f.pos.Collection("order_items").FindOne(context.Background(), bson.M{"_id": sold.Lines[1].Id}).Decode(&standing); err != nil {
+		t.Fatal(err)
+	}
+	if standing.Status != constant.CANCELLED || standing.CancelReason != "customer left" || standing.UpdatedBy != "owner" {
+		t.Fatalf("standing line not cancelled by the Order: %q %q by %q", standing.Status, standing.CancelReason, standing.UpdatedBy)
 	}
 }
 

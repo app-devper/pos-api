@@ -316,6 +316,9 @@ func (entity *orderEntity) CancelOrderById(requestCtx context.Context, id string
 	now := time.Now()
 	order.Status, order.CancelReason = constant.CANCELLED, reason
 	for i := range order.Items {
+		if !constant.IsConfirmedOrderItemStatus(order.Items[i].Status) {
+			continue // cancelled before: the ledger kept its own record
+		}
 		order.Items[i].Status, order.Items[i].CancelReason, order.Items[i].UpdatedBy, order.Items[i].UpdatedDate = constant.CANCELLED, reason, userId, now
 	}
 	for i := range order.Payments {
