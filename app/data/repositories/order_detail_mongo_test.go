@@ -112,3 +112,35 @@ func TestCancelledBillKeepsWhatWasSold(t *testing.T) {
 		t.Fatalf("payment %+v", bill.Payments[0])
 	}
 }
+
+// The cancel's answer must say what was stored: a Line cancelled before
+// keeps its own reason, the Lines still standing take the Order's.
+func TestCancelOrderAnswerKeepsALineCancelledBefore(t *testing.T) {
+	f := newSaleFixture(t)
+	f.stock(1, 10, 4)
+	sold, err := f.sell(f.sale("s1", 100,
+		request.SaleLine{Quantity: 1, PriceType: "General"},
+		request.SaleLine{Quantity: 1, PriceType: "General"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	first := sold.Lines[0].Id
+	if _, err := f.orders.CancelOrderItemById(context.Background(), first.Hex(), "manager", f.branchId.Hex(), "scanned wrong item"); err != nil {
+		t.Fatal(err)
+	}
+
+	bill, err := f.orders.CancelOrderById(context.Background(), sold.Order.Id.Hex(), "owner", f.branchId.Hex(), "customer left")
+
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, line := range bill.Items {
+		want := "customer left"
+		if line.Id == first {
+			want = "scanned wrong item"
+		}
+		if line.Status != constant.CANCELLED || line.CancelReason != want {
+			t.Fatalf("line %s answered %q %q, want CANCELLED %q", line.Id.Hex(), line.Status, line.CancelReason, want)
+		}
+	}
+}

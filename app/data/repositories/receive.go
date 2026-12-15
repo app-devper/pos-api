@@ -399,6 +399,9 @@ func buildReceiveItems(items []request.ReceiveItem) ([]entities.ReceiveItem, err
 func calculateReceiveItemsTotalCost(items []entities.ReceiveItem) float64 {
 	var totalCost float64
 	for _, item := range items {
+		if item.Quantity <= 0 {
+			continue // imports nothing, as in ledger.ImportReceive
+		}
 		totalCost += item.CostPrice * float64(item.Quantity)
 	}
 	return totalCost

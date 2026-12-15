@@ -38,8 +38,13 @@ func (l *Ledger) CancelOrder(ctx context.Context, orderID, branchID, by, reason 
 			return nil, err
 		}
 		cancelled := cancelledBy(by, reason)
+		// Lines cancelled one by one keep their own reason and canceller.
+		filters := map[string]bson.M{
+			"order_items": {"orderId": id, "$or": StandingLines()},
+			"payments":    {"orderId": id},
+		}
 		for _, col := range []string{"order_items", "payments"} {
-			if _, err := b.col(col).UpdateMany(b.ctx, bson.M{"orderId": id}, cancelled); err != nil {
+			if _, err := b.col(col).UpdateMany(b.ctx, filters[col], cancelled); err != nil {
 				return nil, err
 			}
 		}

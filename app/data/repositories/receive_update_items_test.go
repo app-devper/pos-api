@@ -57,3 +57,16 @@ func TestCalculateReceiveItemsTotalCostSumsCostAndQuantity(t *testing.T) {
 		t.Fatalf("expected total cost 50, got %f", totalCost)
 	}
 }
+
+// The cost before import must be the cost the import records: lines of 0 or
+// less open no Stock, so they cost nothing.
+func TestCalculateReceiveItemsTotalCostSkipsLinesThatImportNothing(t *testing.T) {
+	totalCost := calculateReceiveItemsTotalCost([]entities.ReceiveItem{
+		{CostPrice: 4, Quantity: 10},
+		{CostPrice: 4, Quantity: -2},
+		{CostPrice: 4, Quantity: 0},
+	})
+	if totalCost != 40 {
+		t.Fatalf("expected total cost 40, got %f", totalCost)
+	}
+}

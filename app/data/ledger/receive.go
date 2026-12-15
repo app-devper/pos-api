@@ -63,10 +63,10 @@ func (b *book) importReceive(id, branch primitive.ObjectID, by string) (*entitie
 	now := time.Now()
 	var totalCost float64
 	for _, item := range items {
-		totalCost += item.CostPrice * float64(item.Quantity)
 		if item.Quantity <= 0 {
-			continue
+			continue // opens no Stock, so costs nothing
 		}
+		totalCost += item.CostPrice * float64(item.Quantity)
 		var product entities.Product
 		if err := missing(b.col("products").FindOne(b.ctx, bson.M{"_id": item.ProductId}).Decode(&product), "product %s of a receive line", item.ProductId.Hex()); err != nil {
 			return nil, err

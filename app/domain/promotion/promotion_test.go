@@ -45,8 +45,11 @@ func TestDiscount(t *testing.T) {
 		{"never more than the total", Terms{Type: Fixed, Value: 500}, 200, nil, 200, nil},
 		{"below the minimum purchase", Terms{Type: Fixed, Value: 50, MinPurchase: 300}, 200, nil, 0, ErrBelowMinimum},
 		{"limited to products the Sale does not hold", Terms{Type: Fixed, Value: 50, ProductIds: []string{"a"}}, 200, []string{"b"}, 0, ErrNoMatchingProduct},
+		{"limited to products, and the Sale names none", Terms{Type: Fixed, Value: 50, ProductIds: []string{"a"}}, 200, nil, 0, ErrNoMatchingProduct},
 		{"limited to a product the Sale holds", Terms{Type: Fixed, Value: 50, ProductIds: []string{"a"}}, 200, []string{"b", "a"}, 50, nil},
 		{"a lower-case type still discounts", Terms{Type: "percentage", Value: 10}, 100, nil, 10, nil},
+		{"a negative total is refused", Terms{Type: Fixed, Value: 50}, -100, nil, 0, ErrNegativeTotal},
+		{"a zero total gets nothing", Terms{Type: Fixed, Value: 50}, 0, nil, 0, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

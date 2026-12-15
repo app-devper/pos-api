@@ -1,20 +1,20 @@
 package request
 
 type ProductLot struct {
-	ProductId  string    `json:"productId" binding:"required"`
-	Quantity   int       `json:"quantity" binding:"required"`
-	LotNumber  string    `json:"lotNumber" binding:"required"`
+	ProductId  string       `json:"productId" binding:"required"`
+	Quantity   int          `json:"quantity" binding:"required"`
+	LotNumber  string       `json:"lotNumber" binding:"required"`
 	ExpireDate FlexibleTime `json:"expireDate" binding:"required"`
-	CostPrice  float64   `json:"costPrice" binding:"required"`
+	CostPrice  float64      `json:"costPrice" binding:"required"`
 	BranchId   string
 	UpdatedBy  string
 }
 
 type UpdateProductLot struct {
-	Quantity   int       `json:"quantity"`
-	LotNumber  string    `json:"lotNumber" binding:"required"`
+	Quantity   int          `json:"quantity"`
+	LotNumber  string       `json:"lotNumber" binding:"required"`
 	ExpireDate FlexibleTime `json:"expireDate" binding:"required"`
-	CostPrice  float64   `json:"costPrice" binding:"required"`
+	CostPrice  float64      `json:"costPrice" binding:"required"`
 	BranchId   string
 	UpdatedBy  string
 }
