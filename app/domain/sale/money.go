@@ -3,6 +3,9 @@ package sale
 import (
 	"math"
 	"pos/app/data/entities"
+	"pos/app/domain/constant"
+	"sort"
+	"strings"
 )
 
 // Money on a Sale. pos-api owns it; the till previews with the same rules
@@ -71,4 +74,40 @@ func OrderMoney(lines []entities.OrderItem) (total, cost, discount float64) {
 		totals.Add(Round(line.Price-line.Discount*qty), line.CostPrice, line.Discount*qty)
 	}
 	return totals.Rounded()
+}
+
+// Tendered is one payment offered for a Sale.
+type Tendered struct {
+	Type   string
+	Amount float64
+}
+
+// ChangePerPayment says how much of a Sale's change each payment records.
+// Change is handed back in cash, so cash payments take it first, then the
+// largest payments; none records more than it tendered. Summed, the payments
+// then settle the Order exactly: amounts minus change is the total, and no
+// payment type nets below zero in a report.
+func ChangePerPayment(tendered []Tendered, change float64) []float64 {
+	order := make([]int, len(tendered))
+	for i := range order {
+		order[i] = i
+	}
+	isCash := func(i int) bool { return strings.EqualFold(tendered[i].Type, constant.PaymentTypeCash) }
+	sort.SliceStable(order, func(a, b int) bool {
+		if isCash(order[a]) != isCash(order[b]) {
+			return isCash(order[a])
+		}
+		return tendered[order[a]].Amount > tendered[order[b]].Amount
+	})
+	out := make([]float64, len(tendered))
+	left := change
+	for _, i := range order {
+		if left <= 0 {
+			break
+		}
+		take := math.Min(left, math.Max(tendered[i].Amount, 0))
+		out[i] = Round(take)
+		left = Round(left - take)
+	}
+	return out
 }

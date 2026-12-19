@@ -108,3 +108,35 @@ func TestOrderMoneyIsWhatAnOrdersStandingLinesCharge(t *testing.T) {
 		t.Fatalf("got total %v cost %v discount %v", total, cost, discount)
 	}
 }
+
+func TestChangeIsRecordedWhereItWasHandedBack(t *testing.T) {
+	cases := []struct {
+		name     string
+		tendered []Tendered
+		change   float64
+		want     []float64
+	}{
+		{"single payment", []Tendered{{"CASH", 100}}, 30, []float64{30}},
+		{"cash takes the change", []Tendered{{"CASH", 50}, {"PROMPTPAY", 50}}, 30, []float64{30, 0}},
+		{"cash found whatever its case", []Tendered{{"PromptPay", 50}, {"Cash", 50}}, 30, []float64{0, 30}},
+		{"no cash: the largest payment", []Tendered{{"PROMPTPAY", 10}, {"CREDIT", 200}}, 60, []float64{0, 60}},
+		{"cash smaller than the change: the rest on the largest", []Tendered{{"CASH", 20}, {"CREDIT", 200}}, 70, []float64{20, 50}},
+		{"no change", []Tendered{{"CASH", 50}, {"PROMPTPAY", 50}}, 0, []float64{0, 0}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := ChangePerPayment(c.tendered, c.change)
+			if len(got) != len(c.want) {
+				t.Fatalf("got %v, want %v", got, c.want)
+			}
+			for i := range got {
+				if got[i] != c.want[i] {
+					t.Fatalf("got %v, want %v", got, c.want)
+				}
+				if got[i] > c.tendered[i].Amount {
+					t.Fatalf("payment %d nets below 0: %v", i, got)
+				}
+			}
+		})
+	}
+}

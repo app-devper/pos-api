@@ -90,8 +90,36 @@ func (l *Ledger) CancelLine(ctx context.Context, lineID, branchID, by, reason st
 		if err := b.putBack(&line, by); err != nil {
 			return nil, err
 		}
-		return nil, b.recomputeOrder(line.OrderId)
+		standing, err := b.recomputeOrder(line.OrderId)
+		if err != nil || standing > 0 {
+			return nil, err
+		}
+		return nil, b.cancelEmptiedOrder(line.OrderId, by, reason)
 	})
+	return err
+}
+
+// cancelEmptiedOrder cancels an Order whose last Line was just cancelled, with
+// its payments, as CancelOrder would: a bill with nothing on it is not a sale,
+// and its money is no longer taken.
+//
+// The Order is matched the way its Lines are (a confirmed status, or none on
+// bills saved before statuses), and the payments follow only once it is
+// cancelled, so the two never disagree.
+func (b *book) cancelEmptiedOrder(order primitive.ObjectID, by, reason string) error {
+	cancelled := cancelledBy(by, reason)
+	res, err := b.col("orders").UpdateOne(b.ctx, bson.M{"_id": order, "$or": StandingLines()}, cancelled)
+	if err != nil {
+		return err
+	}
+	if res.MatchedCount != 1 {
+		// A Line whose Order record is gone has no bill left to cancel.
+		if n, err := b.col("orders").CountDocuments(b.ctx, bson.M{"_id": order}); err != nil || n == 0 {
+			return err
+		}
+		return ErrConflict
+	}
+	_, err = b.col("payments").UpdateMany(b.ctx, bson.M{"orderId": order}, cancelled)
 	return err
 }
 
@@ -132,17 +160,17 @@ func (b *book) putBack(line *entities.OrderItem, by string) error {
 }
 
 // recomputeOrder sets an Order's money from its standing Lines, summed the
-// way a Sale sums them.
-func (b *book) recomputeOrder(order primitive.ObjectID) error {
+// way a Sale sums them, and reports how many Lines still stand.
+func (b *book) recomputeOrder(order primitive.ObjectID) (int, error) {
 	var lines []entities.OrderItem
 	if err := find(b, "order_items", bson.M{"orderId": order, "$or": StandingLines()}, &lines); err != nil {
-		return err
+		return 0, err
 	}
 	total, cost, discount := sale.OrderMoney(lines)
 	_, err := b.col("orders").UpdateOne(b.ctx, bson.M{"_id": order}, bson.M{"$set": bson.M{
 		"total": total, "totalCost": cost, "discount": discount, "updatedDate": time.Now(),
 	}})
-	return err
+	return len(lines), err
 }
 
 func cancelledBy(by, reason string) bson.M {
