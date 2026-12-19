@@ -108,3 +108,36 @@ func TestAReturnFromADeletedLotStillRefunds(t *testing.T) {
 		t.Fatalf("the Lot that still exists must get its 2 back, has %d", f.quantity(kept))
 	}
 }
+
+// Orders saved before statuses existed have none; their Lines can be
+// cancelled, so emptying one must cancel it like any other.
+func TestCancellingTheLastLineOfAnOrderWithoutAStatusCancelsIt(t *testing.T) {
+	f := newFixture(t)
+	order, line := primitive.NewObjectID(), primitive.NewObjectID()
+	f.insert("orders", bson.M{"_id": order, "branchId": f.branch, "total": 30})
+	f.insert("order_items", entities.OrderItem{Id: line, OrderId: order, BranchId: f.branch, ProductId: f.product, UnitId: f.tab, Quantity: 1, Price: 30})
+	f.insert("payments", entities.Payment{Id: primitive.NewObjectID(), OrderId: order, BranchId: f.branch, Status: constant.ACTIVE, Amount: 30, Type: "CASH"})
+
+	if err := f.ledger.CancelLine(context.Background(), line.Hex(), f.branch.Hex(), "manager", "old bill"); err != nil {
+		t.Fatal(err)
+	}
+
+	if f.count("orders", bson.M{"_id": order, "status": constant.CANCELLED}) != 1 || f.count("payments", bson.M{"orderId": order, "status": constant.CANCELLED}) != 1 {
+		t.Fatal("want the Order and its payment cancelled together")
+	}
+}
+
+func TestALineWhoseOrderIsGoneCanStillBeCancelled(t *testing.T) {
+	f := newFixture(t)
+	shelf := f.stock(f.tab, 1, 0)
+	line := primitive.NewObjectID()
+	f.insert("order_items", entities.OrderItem{Id: line, OrderId: primitive.NewObjectID(), BranchId: f.branch, ProductId: f.product, UnitId: f.tab, Quantity: 2, Price: 20, Status: constant.CONFIRMED,
+		Stocks: []entities.OrderItemStock{{StockId: shelf.Hex(), Quantity: 2}}})
+
+	if err := f.ledger.CancelLine(context.Background(), line.Hex(), f.branch.Hex(), "manager", ""); err != nil {
+		t.Fatalf("want the cancel to go through, got %v", err)
+	}
+	if f.quantity(shelf) != 2 {
+		t.Fatal("the Line's stock must come back")
+	}
+}

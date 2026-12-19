@@ -3,6 +3,8 @@ package sale
 import (
 	"math"
 	"pos/app/data/entities"
+	"pos/app/domain/constant"
+	"sort"
 	"strings"
 )
 
@@ -74,25 +76,38 @@ func OrderMoney(lines []entities.OrderItem) (total, cost, discount float64) {
 	return totals.Rounded()
 }
 
-// cashPayment is the till's payment type for cash.
-const cashPayment = "Cash"
+// Tendered is one payment offered for a Sale.
+type Tendered struct {
+	Type   string
+	Amount float64
+}
 
-// ChangePerPayment says which payment of a Sale records the change: the cash
-// payment (change is handed back in cash), else the last one; every other
-// payment records 0. Summed, the payments then settle the Order exactly:
-// amounts minus change is the total.
-func ChangePerPayment(types []string, change float64) []float64 {
-	out := make([]float64, len(types))
-	if len(types) == 0 {
-		return out
+// ChangePerPayment says how much of a Sale's change each payment records.
+// Change is handed back in cash, so cash payments take it first, then the
+// largest payments; none records more than it tendered. Summed, the payments
+// then settle the Order exactly: amounts minus change is the total, and no
+// payment type nets below zero in a report.
+func ChangePerPayment(tendered []Tendered, change float64) []float64 {
+	order := make([]int, len(tendered))
+	for i := range order {
+		order[i] = i
 	}
-	at := len(types) - 1
-	for i, t := range types {
-		if strings.EqualFold(t, cashPayment) {
-			at = i
+	isCash := func(i int) bool { return strings.EqualFold(tendered[i].Type, constant.PaymentTypeCash) }
+	sort.SliceStable(order, func(a, b int) bool {
+		if isCash(order[a]) != isCash(order[b]) {
+			return isCash(order[a])
+		}
+		return tendered[order[a]].Amount > tendered[order[b]].Amount
+	})
+	out := make([]float64, len(tendered))
+	left := change
+	for _, i := range order {
+		if left <= 0 {
 			break
 		}
+		take := math.Min(left, math.Max(tendered[i].Amount, 0))
+		out[i] = Round(take)
+		left = Round(left - take)
 	}
-	out[at] = change
 	return out
 }

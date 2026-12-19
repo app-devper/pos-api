@@ -102,12 +102,24 @@ func (l *Ledger) CancelLine(ctx context.Context, lineID, branchID, by, reason st
 // cancelEmptiedOrder cancels an Order whose last Line was just cancelled, with
 // its payments, as CancelOrder would: a bill with nothing on it is not a sale,
 // and its money is no longer taken.
+//
+// The Order is matched the way its Lines are (a confirmed status, or none on
+// bills saved before statuses), and the payments follow only once it is
+// cancelled, so the two never disagree.
 func (b *book) cancelEmptiedOrder(order primitive.ObjectID, by, reason string) error {
 	cancelled := cancelledBy(by, reason)
-	if _, err := b.col("payments").UpdateMany(b.ctx, bson.M{"orderId": order}, cancelled); err != nil {
+	res, err := b.col("orders").UpdateOne(b.ctx, bson.M{"_id": order, "$or": StandingLines()}, cancelled)
+	if err != nil {
 		return err
 	}
-	_, err := b.col("orders").UpdateOne(b.ctx, bson.M{"_id": order, "status": bson.M{"$in": constant.ConfirmedOrderStatuses()}}, cancelled)
+	if res.MatchedCount != 1 {
+		// A Line whose Order record is gone has no bill left to cancel.
+		if n, err := b.col("orders").CountDocuments(b.ctx, bson.M{"_id": order}); err != nil || n == 0 {
+			return err
+		}
+		return ErrConflict
+	}
+	_, err = b.col("payments").UpdateMany(b.ctx, bson.M{"orderId": order}, cancelled)
 	return err
 }
 
