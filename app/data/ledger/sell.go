@@ -239,10 +239,15 @@ func (b *book) sell(form request.Sale, branch primitive.ObjectID) (*Sold, error)
 	if _, err := b.col("order_items").InsertMany(b.ctx, docs); err != nil {
 		return nil, err
 	}
+	types := make([]string, len(form.Payments))
+	for i, p := range form.Payments {
+		types[i] = p.Type
+	}
+	changes := sale.ChangePerPayment(types, change)
 	payments := make([]any, len(form.Payments))
 	for i, p := range form.Payments {
 		payment := entities.Payment{Id: primitive.NewObjectID(), BranchId: branch, OrderId: orderID, Status: constant.ACTIVE,
-			Amount: p.Amount, Total: total, Change: change, Type: p.Type,
+			Amount: p.Amount, Total: total, Change: changes[i], Type: p.Type,
 			CreatedBy: form.CreatedBy, CreatedDate: now, UpdatedBy: form.CreatedBy, UpdatedDate: now}
 		payments[i] = payment
 		order.Payments = append(order.Payments, payment)

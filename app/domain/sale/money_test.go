@@ -108,3 +108,31 @@ func TestOrderMoneyIsWhatAnOrdersStandingLinesCharge(t *testing.T) {
 		t.Fatalf("got total %v cost %v discount %v", total, cost, discount)
 	}
 }
+
+func TestChangeGoesOnOnePaymentOnly(t *testing.T) {
+	cases := []struct {
+		name   string
+		types  []string
+		change float64
+		want   []float64
+	}{
+		{"single payment", []string{"Cash"}, 30, []float64{30}},
+		{"cash takes the change", []string{"Cash", "PromptPay"}, 30, []float64{30, 0}},
+		{"cash found whatever its case", []string{"PromptPay", "CASH"}, 30, []float64{0, 30}},
+		{"no cash: the last payment", []string{"PromptPay", "Card"}, 5, []float64{0, 5}},
+		{"no change", []string{"Cash", "PromptPay"}, 0, []float64{0, 0}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := ChangePerPayment(c.types, c.change)
+			if len(got) != len(c.want) {
+				t.Fatalf("got %v, want %v", got, c.want)
+			}
+			for i := range got {
+				if got[i] != c.want[i] {
+					t.Fatalf("got %v, want %v", got, c.want)
+				}
+			}
+		})
+	}
+}

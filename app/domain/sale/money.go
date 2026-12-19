@@ -3,6 +3,7 @@ package sale
 import (
 	"math"
 	"pos/app/data/entities"
+	"strings"
 )
 
 // Money on a Sale. pos-api owns it; the till previews with the same rules
@@ -71,4 +72,27 @@ func OrderMoney(lines []entities.OrderItem) (total, cost, discount float64) {
 		totals.Add(Round(line.Price-line.Discount*qty), line.CostPrice, line.Discount*qty)
 	}
 	return totals.Rounded()
+}
+
+// cashPayment is the till's payment type for cash.
+const cashPayment = "Cash"
+
+// ChangePerPayment says which payment of a Sale records the change: the cash
+// payment (change is handed back in cash), else the last one; every other
+// payment records 0. Summed, the payments then settle the Order exactly:
+// amounts minus change is the total.
+func ChangePerPayment(types []string, change float64) []float64 {
+	out := make([]float64, len(types))
+	if len(types) == 0 {
+		return out
+	}
+	at := len(types) - 1
+	for i, t := range types {
+		if strings.EqualFold(t, cashPayment) {
+			at = i
+			break
+		}
+	}
+	out[at] = change
+	return out
 }

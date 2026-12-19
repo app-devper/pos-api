@@ -2,6 +2,7 @@ package ledger
 
 import (
 	"context"
+	"errors"
 	"math"
 	"time"
 
@@ -105,6 +106,15 @@ func (b *book) recordReturn(req request.ProductReturn, branch, orderID primitive
 				return nil, err
 			}
 			st, err := b.stock(stockID, item.ProductId, branch)
+			if errors.Is(err, ErrNotFound) {
+				deleted, lookErr := b.stockDeleted(stockID)
+				if lookErr != nil {
+					return nil, lookErr
+				}
+				if deleted {
+					continue // a Lot deleted by hand: nothing to put back into, the refund stands
+				}
+			}
 			if err != nil {
 				return nil, err
 			}
@@ -139,4 +149,11 @@ func paidPerUnit(item *entities.OrderItem) float64 {
 		return 0
 	}
 	return math.Max(item.Price/float64(item.Quantity)-item.Discount, 0)
+}
+
+// stockDeleted reports whether no Stock has that id at all, as opposed to one
+// that belongs to another Product or branch.
+func (b *book) stockDeleted(id primitive.ObjectID) (bool, error) {
+	n, err := b.col("product_stocks").CountDocuments(b.ctx, bson.M{"_id": id})
+	return n == 0, err
 }
