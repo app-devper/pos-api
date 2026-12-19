@@ -57,6 +57,7 @@ type UpdateProduct struct {
 
 type RequestDrugInfo struct {
 	GenericName       string   `json:"genericName"`
+	DrugType          string   `json:"drugType"`
 	DosageForm        string   `json:"dosageForm"`
 	Strength          string   `json:"strength"`
 	Indication        string   `json:"indication"`
