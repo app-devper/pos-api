@@ -39,6 +39,15 @@ func NewOrderAnalyticsEntity(resource *db.Resource) IOrderAnalytics {
 	}
 }
 
+// shopTimezone is the shop's clock (utils.GetLocation): a sale belongs to
+// the Thai day and month it was rung up in, not the UTC one.
+const shopTimezone = "Asia/Bangkok"
+
+// shopDate formats a date field on the shop's clock.
+func shopDate(format, field string) bson.M {
+	return bson.M{"format": format, "date": field, "timezone": shopTimezone}
+}
+
 // lineDiscountExpr is a Line's discount: discount is per unit.
 func lineDiscountExpr() bson.M {
 	return bson.M{"$multiply": bson.A{bson.M{"$ifNull": bson.A{"$discount", 0}}, "$quantity"}}
@@ -101,7 +110,7 @@ func (entity *orderAnalyticsEntity) GetOrderDailyChart(form request.GetOrderRang
 		{"$match": matchFilter},
 		{"$group": bson.M{
 			"_id": bson.M{
-				"$dateToString": bson.M{"format": "%Y-%m-%d", "date": "$createdDate"},
+				"$dateToString": shopDate("%Y-%m-%d", "$createdDate"),
 			},
 			"totalOrders":  bson.M{"$sum": 1},
 			"totalRevenue": bson.M{"$sum": "$total"},
@@ -142,7 +151,7 @@ func (entity *orderAnalyticsEntity) GetOrderMonthlyChart(branchId string) ([]ent
 		{"$match": matchFilter},
 		{"$group": bson.M{
 			"_id": bson.M{
-				"$dateToString": bson.M{"format": "%Y-%m", "date": "$createdDate"},
+				"$dateToString": shopDate("%Y-%m", "$createdDate"),
 			},
 			"totalOrders":  bson.M{"$sum": 1},
 			"totalRevenue": bson.M{"$sum": "$total"},
