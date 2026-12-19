@@ -20,6 +20,7 @@
 
 - Frontend คาดหวังข้อมูล time-series สำหรับ render กราฟยอดขาย
 - Response ต้องมี date, totalOrders, totalRevenue, totalCost, totalProfit ต่อช่วง
+- `date` นับตามวันและเดือนของเวลาไทย (Asia/Bangkok): บิลเวลา 03:00 วันที่ 20 อยู่ในวันที่ 20 ไม่ใช่วันที่ 19 ตามเวลา UTC; `lastSold` ของ `/dashboard/dead-stock` ก็นับแบบเดียวกัน
 
 ### 3. Low Stock
 

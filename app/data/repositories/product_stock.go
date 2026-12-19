@@ -798,7 +798,7 @@ func buildDeadStockProductsPipeline(cutoff time.Time, branchId string) ([]bson.M
 			"lastSold": bson.M{"$cond": bson.M{
 				"if":   bson.M{"$eq": bson.A{"$lastSold", nil}},
 				"then": "",
-				"else": bson.M{"$dateToString": bson.M{"format": "%Y-%m-%d", "date": "$lastSold"}},
+				"else": bson.M{"$dateToString": shopDate("%Y-%m-%d", "$lastSold")},
 			}},
 		}},
 		{"$sort": bson.M{"lastSold": 1, "name": 1, "unit": 1}},
