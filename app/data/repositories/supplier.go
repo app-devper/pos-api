@@ -128,7 +128,12 @@ func (entity *supplierEntity) GetSuppliers() (items []entities.Supplier, err err
 	logrus.Info("GetSuppliers")
 	ctx, cancel := utils.InitContext()
 	defer cancel()
-	cursor, err := entity.supplierRepo.Find(ctx, bson.M{})
+	// The shop's own profile shares this collection, keyed by a clientId;
+	// a supplier is stored with none.
+	cursor, err := entity.supplierRepo.Find(ctx, bson.M{"$or": []bson.M{
+		{"clientId": bson.M{"$exists": false}},
+		{"clientId": ""},
+	}})
 	if err != nil {
 		return nil, err
 	}
