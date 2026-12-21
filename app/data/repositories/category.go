@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"context"
 	"pos/app/core/utils"
 	"pos/app/data/entities"
 	"pos/app/domain/constant"
@@ -69,10 +70,57 @@ func (entity *categoryEntity) UpdateDefaultCategoryById(id string) (*entities.Ca
 	return &data, nil
 }
 
+// DefaultCategories are the categories the POS app shipped built in, by
+// code (stored upper-cased; the app compares codes ignoring case, so a
+// product saved with "Medicine" is in MEDICINE). NONE is the default.
+var DefaultCategories = []struct{ Name, Value string }{
+	{"ไม่ระบุประเภท", "NONE"},
+	{"ยารักษาโรค", "MEDICINE"},
+	{"ผลิตภัณฑ์เสริมอาหาร", "DIETARYSUPPLEMENT"},
+	{"ผลิตภัณฑ์เสริมความงาม", "BEAUTYPRODUCTS"},
+	{"อุปกรณ์ทางการแพทย์", "MEDICALEQUIPMENT"},
+	{"อุปกรณ์อื่นๆ", "OTHEREQUIPMENT"},
+	{"อาหาร/เครื่องดื่ม", "FOODDRINK"},
+	{"สินค้าต้นทุน/โฆษณา", "COSTADVERTISING"},
+	{"สินค้าอื่นๆ", "GENERAL"},
+}
+
+// seedDefaultCategories gives a Client with no categories at all (deleted
+// ones count) the built-in ones. Two first requests at once may both try:
+// the unique index on value turns the second into duplicate-key errors,
+// which are ignored.
+func (entity *categoryEntity) seedDefaultCategories(ctx context.Context) error {
+	count, err := entity.categoryRepo.CountDocuments(ctx, bson.M{})
+	if err != nil || count > 0 {
+		return err
+	}
+	now := time.Now()
+	docs := make([]interface{}, 0, len(DefaultCategories))
+	for i, c := range DefaultCategories {
+		docs = append(docs, entities.Category{
+			Id:          primitive.NewObjectID(),
+			Name:        c.Name,
+			Value:       c.Value,
+			Status:      constant.ACTIVE,
+			Default:     i == 0,
+			CreatedDate: now,
+			UpdatedDate: now,
+		})
+	}
+	_, err = entity.categoryRepo.InsertMany(ctx, docs, options.InsertMany().SetOrdered(false))
+	if mongo.IsDuplicateKeyError(err) {
+		return nil
+	}
+	return err
+}
+
 func (entity *categoryEntity) GetCategoryAll() ([]entities.Category, error) {
 	logrus.Info("GetCategoryAll")
 	ctx, cancel := utils.InitContext()
 	defer cancel()
+	if err := entity.seedDefaultCategories(ctx); err != nil {
+		return nil, err
+	}
 	var items []entities.Category
 	cursor, err := entity.categoryRepo.Find(ctx, bson.M{
 		"$or": []bson.M{

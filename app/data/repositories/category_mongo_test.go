@@ -92,3 +92,57 @@ func TestLegacyCategoryAnswersDescriptionAndRequireCustomerOrder(t *testing.T) {
 		t.Fatalf("body = %s, want description \"\" and requireCustomerOrder false", out)
 	}
 }
+
+// A Client with no categories gets the app's built-in ones, so its products'
+// codes (Medicine, FoodDrink, …) name real categories; asking again adds none.
+func TestCategoriesStartFromTheBuiltInOnes(t *testing.T) {
+	repo, _ := newCategoryFixture(t)
+
+	first, err := repo.GetCategoryAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	second, err := repo.GetCategoryAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(first) != len(DefaultCategories) || len(second) != len(DefaultCategories) {
+		t.Fatalf("got %d then %d categories, want %d each time", len(first), len(second), len(DefaultCategories))
+	}
+	byValue := map[string]bool{}
+	defaults := 0
+	for _, c := range first {
+		byValue[c.Value] = true
+		if c.Default {
+			defaults++
+			if c.Value != "NONE" {
+				t.Fatalf("default = %s, want NONE (ไม่ระบุประเภท)", c.Value)
+			}
+		}
+	}
+	if !byValue["MEDICINE"] || !byValue["FOODDRINK"] || defaults != 1 {
+		t.Fatalf("values = %v, %d default(s); want the built-in codes and one default", byValue, defaults)
+	}
+}
+
+// A Client that has categories of its own, even only deleted ones, is not
+// given the built-in ones.
+func TestCategoriesOfItsOwnAreNotTopped(t *testing.T) {
+	repo, _ := newCategoryFixture(t)
+	created, err := repo.CreateCategory(request.Category{Name: "ยาอันตราย", Value: "danger"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := repo.RemoveCategoryById(created.Id.Hex(), "tester"); err != nil {
+		t.Fatal(err)
+	}
+
+	items, err := repo.GetCategoryAll()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 0 {
+		t.Fatalf("got %+v, want none: the Client's only category was deleted", items)
+	}
+}
