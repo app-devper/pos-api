@@ -90,6 +90,9 @@
 - category เก็บ `name`, `value` (ตัวพิมพ์ใหญ่), `description` และ `requireCustomerOrder`
   (สินค้าในหมวดนี้ต้องระบุลูกค้าเมื่อขาย; แอปถามหาลูกค้าก่อนขาย) ทั้งตอนสร้างและแก้ไข;
   category ที่เก็บไว้ก่อนมี field เหล่านี้ตอบ `""` และ `false`
+- Client ที่ยังไม่มี category เลย (นับรวมที่ลบแล้ว) ได้ประเภทเริ่มต้น 9 ตัวตามที่แอป POS เคยฝังไว้
+  (`NONE` ไม่ระบุประเภท เป็น default, `MEDICINE`, `FOODDRINK`, …) ตอน `GET /categories` ครั้งแรก;
+  สินค้าเก่าที่เก็บรหัสแบบ `Medicine` ตรงกับ `MEDICINE` เพราะแอปเทียบรหัสโดยไม่สนตัวพิมพ์
 
 ## Validation Rules
 
