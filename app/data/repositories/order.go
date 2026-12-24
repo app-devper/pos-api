@@ -572,8 +572,8 @@ func (entity *orderEntity) GetOrderItemOrderDetailsByProductId(productId string,
 	matchFilter := bson.M{
 		"productId": productObjId,
 		"createdDate": bson.M{
-			"$gte": form.StartDate,
-			"$lt":  form.EndDate,
+			"$gte": form.StartDate.Time,
+			"$lt":  form.EndDate.Time,
 		},
 		"$or": ledger.StandingLines(),
 	}
